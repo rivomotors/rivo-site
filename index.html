@@ -99,7 +99,7 @@ a{color:inherit}
 .pr b{color:var(--ink);font-size:15px}
 .pr input{width:150px;accent-color:var(--red);height:28px}
 .q::placeholder{color:var(--mute)}
-.mini,.ver{display:none}
+.bar .mini,.ver{display:none}
 .fbtn{display:flex;align-items:center;gap:8px;font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:42px;cursor:pointer;min-width:0}
 .fbtn svg{width:18px;height:18px;flex:none;color:var(--red2)}
 .fsum{color:var(--mute);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -108,7 +108,7 @@ a{color:inherit}
 @media(max-width:640px){.bar{top:60px}.tools{margin-left:0;width:100%}.q{flex:1}.pr{width:100%}.pr input{flex:1;width:auto}
  .bar{position:static}
  .ver{display:block}
- .mini{display:flex;align-items:center;gap:10px;position:fixed;left:0;right:0;top:60px;z-index:15;background:rgba(15,15,16,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:8px;padding-bottom:8px;transform:translateY(-120%);visibility:hidden;transition:transform .2s,visibility .2s}
+ .bar .mini{display:flex;align-items:center;gap:10px;position:fixed;left:0;right:0;top:60px;z-index:15;background:rgba(15,15,16,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:8px;padding-bottom:8px;transform:translateY(-120%);visibility:hidden;transition:transform .2s,visibility .2s}
  .bar.compact .mini{transform:none;visibility:visible}
  html{scroll-snap-type:y proximity}
  .card{scroll-snap-align:start;scroll-margin-top:126px}
@@ -165,8 +165,8 @@ main{padding:24px 0 56px}
 .empty{color:var(--mute);padding:40px 0;text-align:center}
 @media(max-width:640px){
  .card .ph{aspect-ratio:auto;height:clamp(200px,calc(100svh - 440px),620px)}
- main{padding-bottom:80px}
  .card .ph img{object-fit:contain}
+ main{padding-bottom:80px}
  .card .in{padding:10px 14px 14px;gap:5px}
  .card h3{font-size:22px;line-height:1.05}
  .price{font-size:28px}
@@ -229,7 +229,16 @@ main{padding:24px 0 56px}
 .box h3{font-size:36px}
 .box ul{margin:0;padding-left:18px;color:var(--ink)}
 .x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:24px;cursor:pointer}
-@media(max-width:700px){.box{grid-template-columns:minmax(0,1fr)}.box img{max-height:60dvh}}
+.voltar{display:none}
+@media(max-width:700px){.box{grid-template-columns:minmax(0,1fr)}.box img{max-height:60dvh}
+ .modal{padding:0}
+ .box{display:block;max-height:100dvh;height:100dvh;border:0;overflow-y:auto}
+ .x{display:none}
+ .track{flex:none}
+ .sl img{max-height:62dvh;min-height:200px;object-fit:contain}
+ .voltar{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:3;width:100%;min-height:52px;padding:8px 14px;background:rgba(15,15,16,.96);backdrop-filter:blur(8px);border:0;border-bottom:1px solid var(--line);color:var(--ink);font:600 16px Inter,sans-serif;text-align:left;cursor:pointer}
+ .voltar svg{width:22px;height:22px}
+ .voltar:focus-visible{outline:3px solid #fff;outline-offset:-3px}}
 </style>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Detalhes da moto"><div class="box" id="box"></div></div>
 
@@ -328,11 +337,14 @@ const ligaGaleria = () => {
   const at = box.querySelector(`.th[data-i="${i}"]`); if(at) at.scrollIntoView({block:"nearest",inline:"nearest"}); }); });
  box.onkeydown = e => { if(e.key==="ArrowLeft") vai(atual()-1); if(e.key==="ArrowRight") vai(atual()+1); };
 };
-const fecha = () => { modal.classList.remove("on"); document.body.style.overflow=""; };
+let comHist = false;
+const fechaJa = () => { modal.classList.remove("on"); document.body.style.overflow=""; };
+const fecha = () => { if(!modal.classList.contains("on")) return; if(comHist){ comHist=false; history.back(); } else fechaJa(); };
+addEventListener("popstate", ()=>{ if(modal.classList.contains("on")){ comHist=false; fechaJa(); } });
 grid.addEventListener("click", e=>{
  const b = e.target.closest(".ph"); if(!b) return;
  const m = motos.find(x=>x.id===b.dataset.id); if(!m) return;
- box.innerHTML = `<button class="x" aria-label="Fechar">×</button>
+ box.innerHTML = `<button class="voltar" aria-label="Voltar para o estoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar para o estoque</button><button class="x" aria-label="Fechar">×</button>
   ${galeria(m)}
   <div class="in">
    <span class="tag${m.km===0?" nova":""}">${m.km===0?"0 km":"Seminova"} · ${esc(m.marca)}</span>
@@ -344,9 +356,11 @@ grid.addEventListener("click", e=>{
    <a class="wa" href="${wa(msgMoto(m))}" target="_blank" rel="noopener">Tenho interesse nesta moto</a>
   </div>`;
  modal.classList.add("on"); document.body.style.overflow="hidden"; ligaGaleria();
- box.querySelector(".x").focus();
+ try{ history.pushState({rivoMoto:m.id}, ""); comHist = true; }catch(e){ comHist = false; }
+ box.scrollTop = 0;
+ (getComputedStyle(box.querySelector(".x")).display!=="none" ? box.querySelector(".x") : box.querySelector(".voltar")).focus();
 });
-modal.addEventListener("click", e=>{ if(e.target===modal || e.target.closest(".x")) fecha(); });
+modal.addEventListener("click", e=>{ if(e.target===modal || e.target.closest(".x") || e.target.closest(".voltar")) fecha(); });
 addEventListener("keydown", e=>{ if(e.key==="Escape") fecha(); });
 
 /* filtros compactos no celular: some a barra cheia ao rolar e aparece um botão "Filtros" fixo */
