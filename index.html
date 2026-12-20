@@ -153,6 +153,16 @@ main{padding:24px 0 56px}
 .card .ph{display:block;aspect-ratio:4/3;overflow:hidden;background:#111;cursor:zoom-in;border:0;padding:0;width:100%}
 .card .ph{position:relative}
 .card .ph img{width:100%;height:100%;object-fit:cover;object-position:50% 55%;display:block}
+.ctrk{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.ctrk::-webkit-scrollbar{display:none}
+.cs{flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always}
+.cs picture{display:contents}
+.cnav{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;line-height:1;cursor:pointer;opacity:0;transition:opacity .15s}
+.cnav.p{left:8px}.cnav.n{right:8px}
+.card .ph:hover .cnav{opacity:1}
+.cdest{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0;padding:0;max-height:62px;overflow:hidden}
+.cdest li{font-size:12.5px;line-height:1;padding:6px 9px;border-radius:99px;background:#1f1f22;border:1px solid var(--line);color:#d6d6d8}
+.cdest li.mais{color:var(--mute)}
 .sem{position:absolute;inset:0;display:grid;place-content:center;gap:6px;text-align:center;color:var(--mute);font:600 15px Inter,sans-serif;background:repeating-linear-gradient(135deg,#141416 0 14px,#18181b 14px 28px)}
 .sem b{font:800 24px/1 "Barlow Condensed",sans-serif;color:var(--ink);text-transform:uppercase}
 .sl .sem{position:relative;min-height:46vh}
@@ -167,8 +177,8 @@ main{padding:24px 0 56px}
 .card .wa{justify-content:center;margin-top:auto;border-radius:8px}
 .empty{color:var(--mute);padding:40px 0;text-align:center}
 @media(max-width:640px){
- .card .ph{aspect-ratio:auto;height:clamp(260px,calc(100svh - 350px),calc(100vw - 32px))}
- .card .ph picture{display:contents}
+ .card .ph{aspect-ratio:auto;height:clamp(240px,calc(100svh - 410px),calc(100vw - 32px))}
+ .cnav{display:none}
  .card .ph img{object-fit:cover}
  main{padding-bottom:80px}
  .card .in{padding:10px 14px 14px;gap:5px}
@@ -303,16 +313,19 @@ const render = () => {
  document.getElementById("fsum").textContent = nomeF + (pmax!==Infinity ? ` · até ${brl(pmax)}` : "") + (busca ? ` · "${busca}"` : "");
  document.getElementById("ver").textContent = l.length ? `Ver ${l.length} ${l.length===1?"moto":"motos"}` : "Nenhuma moto com esses filtros";
  grid.innerHTML = l.length ? l.map(m=>`<article class="card">
-  <button class="ph" data-id="${esc(m.id)}" aria-label="Ver detalhes da ${esc(m.marca+" "+m.nome)}">${temFoto(m)?`<picture><source media="(max-width:640px)" srcset="${src("capa-"+m.id+"-m")}"><img src="${capa(m,true)}" srcset="${capa(m,true)} 640w, ${capa(m,false)} 1200w" sizes="400px" alt="${esc(m.marca+" "+m.nome+" "+m.ano)}" loading="lazy" width="640" height="480"></picture><span class="nf">${m.fotos.length} fotos</span>`:semFoto(m)}</button>
+  <div class="ph" role="button" tabindex="0" data-id="${esc(m.id)}" aria-label="Ver detalhes e fotos da ${esc(m.marca+" "+m.nome)}">${temFoto(m)?`<div class="ctrk">${m.fotos.map((f,i)=>`<div class="cs">${i===0?`<picture><source media="(max-width:640px)" srcset="${src("capa-"+m.id+"-m")}"><img src="${capa(m,true)}" srcset="${capa(m,true)} 640w, ${capa(m,false)} 1200w" sizes="400px" alt="${esc(m.marca+" "+m.nome+" "+m.ano)}" loading="lazy" width="640" height="480"></picture>`:`<img src="${foto(f)}" alt="${esc(m.marca+" "+m.nome)}, foto ${i+1}" loading="lazy" decoding="async">`}</div>`).join("")}</div>${m.fotos.length>1?`<button class="cnav p" tabindex="-1" aria-hidden="true">‹</button><button class="cnav n" tabindex="-1" aria-hidden="true">›</button>`:""}<span class="nf">1 / ${m.fotos.length}</span>`:semFoto(m)}</div>
   <div class="in">
    <span class="tag${m.km===0?" nova":""}">${m.km===0?"0 km":"Seminova"} · ${esc(m.marca)}</span>
    <h3>${esc(m.nome)}</h3>
    <div class="specs"><span class="num">${esc(m.ano)}</span>${kmTxt(m)?`<span class="num">${esc(kmTxt(m))}</span>`:""}</div>
+   ${m.dest.length?`<ul class="cdest">${m.dest.slice(0,4).map(d=>`<li>${esc(d)}</li>`).join("")}${m.dest.length>4?`<li class="mais">+${m.dest.length-4}</li>`:""}</ul>`:""}
    <div class="price num"><small>Valor à vista</small>${brl(m.preco)}</div>
    <a class="wa" href="${wa(msgMoto(m))}" target="_blank" rel="noopener">Tenho interesse</a>
   </div></article>`).join("") : `<p class="empty">Nenhuma moto encontrada com esses filtros. Tente aumentar o valor máximo ou escolher outra categoria.</p>`;
 };
 
+grid.addEventListener("scroll", e=>{ const t=e.target; if(!t.classList||!t.classList.contains("ctrk")) return; const i=Math.round(t.scrollLeft/Math.max(1,t.clientWidth)); const c=t.parentNode.querySelector(".nf"); if(c) c.textContent=`${i+1} / ${t.children.length}`; }, true);
+grid.addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && e.target.classList.contains("ph")){ e.preventDefault(); e.target.click(); } });
 document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
  filtro = b.dataset.f;
  document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
@@ -350,7 +363,10 @@ const fechaJa = () => { modal.classList.remove("on"); document.body.style.overfl
 const fecha = () => { if(!modal.classList.contains("on")) return; if(comHist){ comHist=false; history.back(); } else fechaJa(); };
 addEventListener("popstate", ()=>{ if(modal.classList.contains("on")){ comHist=false; fechaJa(); } });
 grid.addEventListener("click", e=>{
+ const nv = e.target.closest(".cnav");
+ if(nv){ const t = nv.parentNode.querySelector(".ctrk"); t.scrollBy({left:(nv.classList.contains("n")?1:-1)*t.clientWidth, behavior:"smooth"}); return; }
  const b = e.target.closest(".ph"); if(!b) return;
+ const ct = b.querySelector(".ctrk"); const ini = ct ? Math.round(ct.scrollLeft/Math.max(1,ct.clientWidth)) : 0;
  const m = motos.find(x=>x.id===b.dataset.id); if(!m) return;
  box.innerHTML = `<button class="voltar" aria-label="Voltar para o estoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar para o estoque</button><button class="x" aria-label="Fechar">×</button>
   ${galeria(m)}
@@ -363,7 +379,7 @@ grid.addEventListener("click", e=>{
    <p style="color:var(--mute);margin:0">Pegamos sua moto usada na troca. Financiamos em até 48x sem entrada. Cartão em até 21x.</p>
    <a class="wa" href="${wa(msgMoto(m))}" target="_blank" rel="noopener">Tenho interesse nesta moto</a>
   </div>`;
- modal.classList.add("on"); document.body.style.overflow="hidden"; ligaGaleria();
+ modal.classList.add("on"); document.body.style.overflow="hidden"; ligaGaleria(); if(ini){ const tr=box.querySelector(".track"); if(tr){ tr.style.scrollBehavior="auto"; tr.scrollLeft = ini*tr.clientWidth; tr.dispatchEvent(new Event("scroll")); tr.style.scrollBehavior=""; } }
  try{ history.pushState({rivoMoto:m.id}, ""); comHist = true; }catch(e){ comHist = false; }
  box.scrollTop = 0;
  (getComputedStyle(box.querySelector(".x")).display!=="none" ? box.querySelector(".x") : box.querySelector(".voltar")).focus();
