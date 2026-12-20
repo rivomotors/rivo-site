@@ -173,7 +173,8 @@ main{padding:24px 0 56px}
 .card .in{padding:14px 16px 16px;display:grid;gap:8px;flex:1;align-content:start}
 .tag{justify-self:start;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:4px;background:#2a2a2d;color:var(--ink)}
 .tag.nova{background:var(--red)}
-.obs{justify-self:start;font-size:13px;font-weight:700;padding:5px 10px;border-radius:6px;background:#fde68a;color:#3f2d00}
+.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.obs{font-size:12px;font-weight:600;padding:3px 9px;border-radius:4px;background:#fef3c7;color:#5c4300}
 .card h3{font-size:26px}
 .specs{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute);font-size:14px}
 .price{font:800 32px/1 "Barlow Condensed",sans-serif;margin-top:4px}
@@ -323,10 +324,9 @@ const render = () => {
  grid.innerHTML = l.length ? l.map(m=>`<article class="card">
   <div class="ph" role="button" tabindex="0" data-id="${esc(m.id)}" aria-label="Ver detalhes e fotos da ${esc(m.marca+" "+m.nome)}">${temFoto(m)?`<div class="ctrk">${m.fotos.map((f,i)=>`<div class="cs">${i===0?`<picture><source media="(max-width:640px)" srcset="${src("capa-"+m.id+"-m")}"><img src="${capa(m,true)}" srcset="${capa(m,true)} 640w, ${capa(m,false)} 1200w" sizes="400px" alt="${esc(m.marca+" "+m.nome+" "+m.ano)}" loading="lazy" width="640" height="480"></picture>`:`<img src="${foto(f)}" alt="${esc(m.marca+" "+m.nome)}, foto ${i+1}" loading="lazy" decoding="async">`}</div>`).join("")}</div>${m.fotos.length>1?`<button class="cnav p" tabindex="-1" aria-hidden="true">‹</button><button class="cnav n" tabindex="-1" aria-hidden="true">›</button>`:""}<span class="cb"><span class="vm">Clique para ver mais</span><span class="nf">1 / ${m.fotos.length}</span></span>`:semFoto(m)}</div>
   <div class="in">
-   <span class="tag${m.km===0?" nova":""}">${m.km===0?"0 km":"Seminova"} · ${esc(m.marca)}</span>
+   <div class="tags"><span class="tag${m.km===0?" nova":""}">${m.km===0?"0 km":"Seminova"} · ${esc(m.marca)}</span>${m.obs?`<span class="obs">${esc(m.obs)}</span>`:""}</div>
    <h3>${esc(m.nome)}</h3>
    <div class="specs">${m.ano?`<span class="num">${esc(m.ano)}</span>`:""}${kmTxt(m)?`<span class="num">${esc(kmTxt(m))}</span>`:""}</div>
-   ${m.obs?`<span class="obs">${esc(m.obs)}</span>`:""}
    ${m.dest.length?`<ul class="cdest">${m.dest.slice(0,4).map(d=>`<li>${esc(d)}</li>`).join("")}${m.dest.length>4?`<li class="mais">+${m.dest.length-4}</li>`:""}</ul>`:""}
    <div class="price num"><small>${precoLbl(m)}</small>${precoTxt(m)}</div>
    <a class="wa" href="${wa(msgMoto(m))}" target="_blank" rel="noopener">Tenho interesse</a>
@@ -381,10 +381,9 @@ grid.addEventListener("click", e=>{
  box.innerHTML = `<button class="voltar" aria-label="Voltar para o estoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar para o estoque</button><button class="x" aria-label="Fechar">×</button>
   ${galeria(m)}
   <div class="in">
-   <span class="tag${m.km===0?" nova":""}">${m.km===0?"0 km":"Seminova"} · ${esc(m.marca)}</span>
+   <div class="tags"><span class="tag${m.km===0?" nova":""}">${m.km===0?"0 km":"Seminova"} · ${esc(m.marca)}</span>${m.obs?`<span class="obs">${esc(m.obs)}</span>`:""}</div>
    <h3>${esc(m.nome)}</h3>
    <div class="specs">${m.ano?`<span class="num">Ano ${esc(m.ano)}</span>`:""}${kmTxt(m)?`<span class="num">${esc(kmTxt(m))}</span>`:""}</div>
-   ${m.obs?`<span class="obs">${esc(m.obs)}</span>`:""}
    <div class="price num"><small>${precoLbl(m)}</small>${precoTxt(m)}</div>
    ${m.dest.length?`<ul>${m.dest.map(d=>`<li>${esc(d)}</li>`).join("")}</ul>`:""}
    <p style="color:var(--mute);margin:0">Pegamos sua moto usada na troca. Financiamos em até 48x sem entrada. Cartão em até 21x.</p>
