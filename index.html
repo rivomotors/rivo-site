@@ -150,9 +150,12 @@ main{padding:24px 0 56px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:20px}
 .card{background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;transition:transform .18s,border-color .18s}
 .card:hover{transform:translateY(-3px);border-color:#3a3a3e}
-.card .ph{display:block;aspect-ratio:2/3;overflow:hidden;background:#111;cursor:zoom-in;border:0;padding:0;width:100%}
+.card .ph{display:block;aspect-ratio:4/3;overflow:hidden;background:#111;cursor:zoom-in;border:0;padding:0;width:100%}
 .card .ph{position:relative}
-.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .ph img{width:100%;height:100%;object-fit:cover;object-position:50% 55%;display:block}
+.sem{position:absolute;inset:0;display:grid;place-content:center;gap:6px;text-align:center;color:var(--mute);font:600 15px Inter,sans-serif;background:repeating-linear-gradient(135deg,#141416 0 14px,#18181b 14px 28px)}
+.sem b{font:800 24px/1 "Barlow Condensed",sans-serif;color:var(--ink);text-transform:uppercase}
+.sl .sem{position:relative;min-height:46vh}
 .nf{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.7);color:#fff;font:600 13px Inter,sans-serif;padding:4px 10px;border-radius:99px}
 .card .in{padding:14px 16px 16px;display:grid;gap:8px;flex:1;align-content:start}
 .tag{justify-self:start;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:4px;background:#2a2a2d;color:var(--ink)}
@@ -164,8 +167,9 @@ main{padding:24px 0 56px}
 .card .wa{justify-content:center;margin-top:auto;border-radius:8px}
 .empty{color:var(--mute);padding:40px 0;text-align:center}
 @media(max-width:640px){
- .card .ph{aspect-ratio:auto;height:clamp(200px,calc(100svh - 440px),620px)}
- .card .ph img{object-fit:contain}
+ .card .ph{aspect-ratio:auto;height:clamp(260px,calc(100svh - 350px),calc(100vw - 32px))}
+ .card .ph picture{display:contents}
+ .card .ph img{object-fit:cover}
  main{padding-bottom:80px}
  .card .in{padding:10px 14px 14px;gap:5px}
  .card h3{font-size:22px;line-height:1.05}
@@ -268,6 +272,10 @@ const anoNum = m => parseInt(String(m.ano).split("/").pop(),10)||0;
 const wa = msg => `https://wa.me/${WHATS}?text=${encodeURIComponent(msg)}`;
 const IMG = window.RIVO_IMG || {};
 const src = (n,p) => IMG[n+(p?"-p":"")] || `img-${n}${p?"-p":""}.jpg`;
+const foto = f => IMG["f:"+f] || `foto-${f}.jpg`;
+const temFoto = m => !!(m.fotos&&m.fotos.length);
+const capa = (m,p) => src("capa-"+m.id,p);
+const semFoto = m => `<span class="sem"><b>${esc(m.nome)}</b>Fotos em breve</span>`;
 
 const geral = wa("Olá! Vim pelo site da Rivo Motors e gostaria de mais informações.");
 ["wa-top","wa-cta","wa-foot"].forEach(id=>{ const a=document.getElementById(id); if(a) a.href=geral; });
@@ -295,7 +303,7 @@ const render = () => {
  document.getElementById("fsum").textContent = nomeF + (pmax!==Infinity ? ` · até ${brl(pmax)}` : "") + (busca ? ` · "${busca}"` : "");
  document.getElementById("ver").textContent = l.length ? `Ver ${l.length} ${l.length===1?"moto":"motos"}` : "Nenhuma moto com esses filtros";
  grid.innerHTML = l.length ? l.map(m=>`<article class="card">
-  <button class="ph" data-id="${esc(m.id)}" aria-label="Ver detalhes da ${esc(m.marca+" "+m.nome)}"><img src="${src(m.img,true)}" alt="${esc(m.marca+" "+m.nome+" "+m.ano)}" loading="lazy" width="360" height="540">${m.fotos&&m.fotos.length?`<span class="nf">+${m.fotos.length} fotos</span>`:""}</button>
+  <button class="ph" data-id="${esc(m.id)}" aria-label="Ver detalhes da ${esc(m.marca+" "+m.nome)}">${temFoto(m)?`<picture><source media="(max-width:640px)" srcset="${src("capa-"+m.id+"-m")}"><img src="${capa(m,true)}" srcset="${capa(m,true)} 640w, ${capa(m,false)} 1200w" sizes="400px" alt="${esc(m.marca+" "+m.nome+" "+m.ano)}" loading="lazy" width="640" height="480"></picture><span class="nf">${m.fotos.length} fotos</span>`:semFoto(m)}</button>
   <div class="in">
    <span class="tag${m.km===0?" nova":""}">${m.km===0?"0 km":"Seminova"} · ${esc(m.marca)}</span>
    <h3>${esc(m.nome)}</h3>
@@ -318,9 +326,9 @@ pr.min = base; pr.max = topo; pr.value = topo; pval.textContent = brl(topo);
 pr.addEventListener("input", ()=>{ const v = +pr.value; pmax = v>=topo ? Infinity : v; pval.textContent = brl(v); render(); });
 
 const modal = document.getElementById("modal"), box = document.getElementById("box");
-const fotosDe = m => [src(m.img,false), ...(m.fotos||[]).map(f=>IMG["f:"+f] || `foto-${f}.jpg`)];
+const fotosDe = m => (m.fotos||[]).map(foto);
 const galeria = m => { const f = fotosDe(m), nome = esc(m.marca+" "+m.nome);
- return `<div class="gal"><div class="track">${f.map((u,i)=>`<div class="sl"><img src="${u}" alt="${nome}, foto ${i+1}" ${i?'loading="lazy"':''}></div>`).join("")}</div>
+ return `<div class="gal"><div class="track">${f.length?"":`<div class="sl">${semFoto(m)}</div>`}${f.map((u,i)=>`<div class="sl"><img src="${u}" alt="${nome}, foto ${i+1}" ${i?'loading="lazy"':''}></div>`).join("")}</div>
  ${f.length>1?`<span class="gcount" aria-live="polite">1 / ${f.length}</span><button class="gnav p" aria-label="Foto anterior">‹</button><button class="gnav n" aria-label="Próxima foto">›</button>
  <div class="thumbs">${f.map((u,i)=>`<button class="th" data-i="${i}" aria-label="Ver foto ${i+1}" aria-current="${i===0}"><img src="${u}" alt="" loading="lazy"></button>`).join("")}</div>`:""}</div>`; };
 const ligaGaleria = () => {
