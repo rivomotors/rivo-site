@@ -99,10 +99,28 @@ a{color:inherit}
 .pr b{color:var(--ink);font-size:15px}
 .pr input{width:150px;accent-color:var(--red);height:28px}
 .q::placeholder{color:var(--mute)}
-@media(max-width:640px){.bar{top:60px}.tools{margin-left:0;width:100%}.q{flex:1}.pr{width:100%}.pr input{flex:1;width:auto}}
+.mini,.ver{display:none}
+.fbtn{display:flex;align-items:center;gap:8px;font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:42px;cursor:pointer;min-width:0}
+.fbtn svg{width:18px;height:18px;flex:none;color:var(--red2)}
+.fsum{color:var(--mute);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcount{margin-left:auto;color:var(--mute);font-size:14px;white-space:nowrap}
+.ver{width:100%;font:700 16px Inter,sans-serif;color:#fff;background:var(--red);border:0;border-radius:8px;min-height:46px;cursor:pointer}
+@media(max-width:640px){.bar{top:60px}.tools{margin-left:0;width:100%}.q{flex:1}.pr{width:100%}.pr input{flex:1;width:auto}
+ .bar{position:static}
+ .ver{display:block}
+ .mini{display:flex;align-items:center;gap:10px;position:fixed;left:0;right:0;top:60px;z-index:15;background:rgba(15,15,16,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:8px;padding-bottom:8px;transform:translateY(-120%);visibility:hidden;transition:transform .2s,visibility .2s}
+ .bar.compact .mini{transform:none;visibility:visible}
+ html{scroll-snap-type:y proximity}
+ .card{scroll-snap-align:start;scroll-margin-top:126px}
+}
 </style>
+<div id="sent"></div>
 <div class="bar" id="estoque">
- <div class="wrap">
+ <div class="wrap mini">
+  <button class="fbtn" id="fbtn" aria-expanded="false" aria-controls="fpanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filtros</span><span class="fsum" id="fsum">Todas</span></button>
+  <span class="mcount num" id="mcount"></span>
+ </div>
+ <div class="wrap full" id="fpanel">
   <div class="chips" role="group" aria-label="Filtrar motos">
    <button class="chip" data-f="todas" aria-pressed="true">Todas</button>
    <button class="chip" data-f="0km" aria-pressed="false">0 km</button>
@@ -122,6 +140,7 @@ a{color:inherit}
     <option value="km">Menor km</option>
    </select>
   </div>
+  <button class="ver" id="ver" type="button">Ver motos</button>
  </div>
 </div>
 
@@ -144,6 +163,15 @@ main{padding:24px 0 56px}
 .price small{display:block;font:500 13px Inter,sans-serif;color:var(--mute);margin-bottom:4px}
 .card .wa{justify-content:center;margin-top:auto;border-radius:8px}
 .empty{color:var(--mute);padding:40px 0;text-align:center}
+@media(max-width:640px){
+ .card .ph{aspect-ratio:auto;height:clamp(220px,calc(100svh - 392px),620px)}
+ .card .ph img{object-fit:contain}
+ .card .in{padding:10px 14px 14px;gap:5px}
+ .card h3{font-size:22px;line-height:1.05}
+ .price{font-size:28px}
+ .price small{margin-bottom:2px}
+ .card .wa{min-height:44px;padding:8px 16px}
+ .grid{gap:16px}}
 </style>
 <main>
  <div class="wrap">
@@ -252,6 +280,10 @@ const render = () => {
  });
  l.sort((a,b)=> ordem==="menor"?a.preco-b.preco : ordem==="maior"?b.preco-a.preco : ordem==="km"?((a.km??1e9)-(b.km??1e9)) : (anoNum(b)-anoNum(a))||(b.preco-a.preco));
  count.textContent = `${l.length} ${l.length===1?"moto disponível":"motos disponíveis"}`;
+ document.getElementById("mcount").textContent = `${l.length} ${l.length===1?"moto":"motos"}`;
+ const nomeF = document.querySelector(`.chip[data-f="${filtro}"]`)?.textContent || "Todas";
+ document.getElementById("fsum").textContent = nomeF + (pmax!==Infinity ? ` · até ${brl(pmax)}` : "") + (busca ? ` · "${busca}"` : "");
+ document.getElementById("ver").textContent = l.length ? `Ver ${l.length} ${l.length===1?"moto":"motos"}` : "Nenhuma moto com esses filtros";
  grid.innerHTML = l.length ? l.map(m=>`<article class="card">
   <button class="ph" data-id="${esc(m.id)}" aria-label="Ver detalhes da ${esc(m.marca+" "+m.nome)}"><img src="${src(m.img,true)}" alt="${esc(m.marca+" "+m.nome+" "+m.ano)}" loading="lazy" width="360" height="540">${m.fotos&&m.fotos.length?`<span class="nf">+${m.fotos.length} fotos</span>`:""}</button>
   <div class="in">
@@ -315,6 +347,19 @@ grid.addEventListener("click", e=>{
 });
 modal.addEventListener("click", e=>{ if(e.target===modal || e.target.closest(".x")) fecha(); });
 addEventListener("keydown", e=>{ if(e.key==="Escape") fecha(); });
+
+/* filtros compactos no celular: some a barra cheia ao rolar e aparece um botão "Filtros" fixo */
+const bar = document.getElementById("estoque"), fbtn = document.getElementById("fbtn");
+const celular = matchMedia("(max-width:640px)");
+let rafC = 0;
+const checa = () => { cancelAnimationFrame(rafC); rafC = requestAnimationFrame(()=>{
+ bar.classList.toggle("compact", celular.matches && bar.getBoundingClientRect().bottom < 64);
+}); };
+addEventListener("scroll", checa, {passive:true}); addEventListener("resize", checa); checa();
+fbtn.addEventListener("click", ()=> scrollTo({top: bar.getBoundingClientRect().top + scrollY - 60, behavior:"smooth"}));
+document.getElementById("ver").addEventListener("click", ()=>{
+ const c = document.querySelector("main"); scrollTo({top: c.getBoundingClientRect().top + scrollY - 112, behavior:"smooth"});
+});
 
 render();
 }
