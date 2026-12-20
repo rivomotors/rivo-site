@@ -166,7 +166,10 @@ main{padding:24px 0 56px}
 .sem{position:absolute;inset:0;display:grid;place-content:center;gap:6px;text-align:center;color:var(--mute);font:600 15px Inter,sans-serif;background:repeating-linear-gradient(135deg,#141416 0 14px,#18181b 14px 28px)}
 .sem b{font:800 24px/1 "Barlow Condensed",sans-serif;color:var(--ink);text-transform:uppercase}
 .sl .sem{position:relative;min-height:46vh}
-.nf{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.7);color:#fff;font:600 13px Inter,sans-serif;padding:4px 10px;border-radius:99px}
+.cb{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;pointer-events:none}
+.nf,.vm{background:rgba(0,0,0,.7);color:#fff;font:600 13px Inter,sans-serif;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.vm{display:flex;align-items:center;gap:5px}
+.vm::after{content:"›";font-size:16px;line-height:.8}
 .card .in{padding:14px 16px 16px;display:grid;gap:8px;flex:1;align-content:start}
 .tag{justify-self:start;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:4px;background:#2a2a2d;color:var(--ink)}
 .tag.nova{background:var(--red)}
@@ -313,7 +316,7 @@ const render = () => {
  document.getElementById("fsum").textContent = nomeF + (pmax!==Infinity ? ` · até ${brl(pmax)}` : "") + (busca ? ` · "${busca}"` : "");
  document.getElementById("ver").textContent = l.length ? `Ver ${l.length} ${l.length===1?"moto":"motos"}` : "Nenhuma moto com esses filtros";
  grid.innerHTML = l.length ? l.map(m=>`<article class="card">
-  <div class="ph" role="button" tabindex="0" data-id="${esc(m.id)}" aria-label="Ver detalhes e fotos da ${esc(m.marca+" "+m.nome)}">${temFoto(m)?`<div class="ctrk">${m.fotos.map((f,i)=>`<div class="cs">${i===0?`<picture><source media="(max-width:640px)" srcset="${src("capa-"+m.id+"-m")}"><img src="${capa(m,true)}" srcset="${capa(m,true)} 640w, ${capa(m,false)} 1200w" sizes="400px" alt="${esc(m.marca+" "+m.nome+" "+m.ano)}" loading="lazy" width="640" height="480"></picture>`:`<img src="${foto(f)}" alt="${esc(m.marca+" "+m.nome)}, foto ${i+1}" loading="lazy" decoding="async">`}</div>`).join("")}</div>${m.fotos.length>1?`<button class="cnav p" tabindex="-1" aria-hidden="true">‹</button><button class="cnav n" tabindex="-1" aria-hidden="true">›</button>`:""}<span class="nf">1 / ${m.fotos.length}</span>`:semFoto(m)}</div>
+  <div class="ph" role="button" tabindex="0" data-id="${esc(m.id)}" aria-label="Ver detalhes e fotos da ${esc(m.marca+" "+m.nome)}">${temFoto(m)?`<div class="ctrk">${m.fotos.map((f,i)=>`<div class="cs">${i===0?`<picture><source media="(max-width:640px)" srcset="${src("capa-"+m.id+"-m")}"><img src="${capa(m,true)}" srcset="${capa(m,true)} 640w, ${capa(m,false)} 1200w" sizes="400px" alt="${esc(m.marca+" "+m.nome+" "+m.ano)}" loading="lazy" width="640" height="480"></picture>`:`<img src="${foto(f)}" alt="${esc(m.marca+" "+m.nome)}, foto ${i+1}" loading="lazy" decoding="async">`}</div>`).join("")}</div>${m.fotos.length>1?`<button class="cnav p" tabindex="-1" aria-hidden="true">‹</button><button class="cnav n" tabindex="-1" aria-hidden="true">›</button>`:""}<span class="cb"><span class="vm">Clique para ver mais</span><span class="nf">1 / ${m.fotos.length}</span></span>`:semFoto(m)}</div>
   <div class="in">
    <span class="tag${m.km===0?" nova":""}">${m.km===0?"0 km":"Seminova"} · ${esc(m.marca)}</span>
    <h3>${esc(m.nome)}</h3>
