@@ -173,6 +173,7 @@ main{padding:24px 0 56px}
 .card .in{padding:14px 16px 16px;display:grid;gap:8px;flex:1;align-content:start}
 .tag{justify-self:start;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:4px;background:#2a2a2d;color:var(--ink)}
 .tag.nova{background:var(--red)}
+.obs{justify-self:start;font-size:13px;font-weight:700;padding:5px 10px;border-radius:6px;background:#fde68a;color:#3f2d00}
 .card h3{font-size:26px}
 .specs{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute);font-size:14px}
 .price{font:800 32px/1 "Barlow Condensed",sans-serif;margin-top:4px}
@@ -265,6 +266,8 @@ main{padding:24px 0 56px}
 const WHATS = "5544991442875";
 const motos = [
  {id:"cbr600f", fotos:["cbr-01","cbr-02","cbr-03","cbr-04","cbr-05","cbr-06","cbr-07","cbr-08","cbr-09","cbr-10","cbr-11","cbr-12"], marca:"Honda", nome:"CBR 600F", ano:"2013/2013", km:23500, preco:42990, tipo:"esportiva", img:"cbr600f", dest:["Segundo dono","Manual e chave cópia","Revisada","Amortecedor de direção Max Racing","Slider Procton","2 pneus Michelin Zero"]},
+ {id:"fz25", fotos:["fz25-01","fz25-02","fz25-03","fz25-04","fz25-05","fz25-06","fz25-07","fz25-08","fz25-09","fz25-10","fz25-11","fz25-12","fz25-13","fz25-14","fz25-15","fz25-16"], marca:"Yamaha", nome:"Fazer FZ25", ano:"", km:0, preco:null, tipo:"naked", img:"fz25", dest:[]},
+ {id:"r15", fotos:["r15-01","r15-02","r15-03","r15-04","r15-05","r15-06","r15-07","r15-08","r15-09","r15-10","r15-11","r15-12","r15-13","r15-14","r15-15","r15-16","r15-17","r15-18","r15-19","r15-20","r15-21"], marca:"Yamaha", nome:"R15", ano:"", km:0, preco:null, tipo:"esportiva", img:"r15", obs:"Moto para pedido", dest:[]},
  {id:"r3", fotos:["r3-01","r3-02","r3-03","r3-04","r3-05","r3-06","r3-07","r3-08","r3-09","r3-10","r3-11","r3-12","r3-13","r3-14"], marca:"Yamaha", nome:"R3 ABS Connected", ano:"2025/2026", km:28800, preco:36990, tipo:"esportiva", img:"r3", dest:["Único dono","Manual e chave cópia","4 anos de garantia","Ponteira Akrapovic","Bolha esportiva","Corrente Regina Chain","Coroa e pinhão Supersprox","Protetor de radiador","2 pneus Michelin novos","Revisada"]},
  {id:"mt03", marca:"Yamaha", nome:"MT-03 ABS", ano:"2024/2025", km:1500, preco:33990, tipo:"naked", img:"mt03", dest:["Segundo dono","Manual e chave cópia"]},
  {id:"crosser-s", fotos:["crosser-01","crosser-02","crosser-03","crosser-04","crosser-05","crosser-06","crosser-07","crosser-08","crosser-09","crosser-10","crosser-11","crosser-12","crosser-13","crosser-14","crosser-15"], marca:"Yamaha", nome:"Crosser S ABS", ano:"2026", km:0, preco:26490, tipo:"urbana", img:"crosser-s", dest:["Freios ABS","3 anos de garantia"]},
@@ -281,7 +284,9 @@ const motos = [
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const brl = v => "R$ " + v.toLocaleString("pt-BR");
 const kmTxt = m => m.km===0 ? "0 km" : (m.km!=null ? m.km.toLocaleString("pt-BR")+" km" : "");
-const anoNum = m => parseInt(String(m.ano).split("/").pop(),10)||0;
+const anoNum = m => parseInt(String(m.ano).split("/").pop(),10)||(m.km===0?9999:0);
+const precoTxt = m => m.preco ? brl(m.preco) : "Consulte";
+const precoLbl = m => m.preco ? "Valor à vista" : "Valor";
 const wa = msg => `https://wa.me/${WHATS}?text=${encodeURIComponent(msg)}`;
 const IMG = window.RIVO_IMG || {};
 const src = (n,p) => IMG[n+(p?"-p":"")] || `img-${n}${p?"-p":""}.jpg`;
@@ -295,7 +300,7 @@ const geral = wa("Olá! Vim pelo site da Rivo Motors e gostaria de mais informa�
 
 let filtro = "todas", busca = "", ordem = "rec", pmax = Infinity;
 const grid = document.getElementById("grid"), count = document.getElementById("count");
-const msgMoto = m => `Olá! Tenho interesse na ${m.marca} ${m.nome} ${m.ano}${m.km===0?" 0 km":""} anunciada por ${brl(m.preco)} no site da Rivo Motors.`;
+const msgMoto = m => `Olá! Tenho interesse na ${m.marca} ${m.nome}${m.ano?" "+m.ano:""}${m.km===0?" 0 km":""} ${m.preco?"anunciada por "+brl(m.preco):"anunciada"} no site da Rivo Motors.`;
 
 const render = () => {
  let l = motos.filter(m => {
@@ -303,13 +308,13 @@ const render = () => {
   if(filtro==="semi" && m.km===0) return false;
   if(filtro==="scooter" && m.tipo!=="scooter") return false;
   if(filtro==="urbana" && m.tipo!=="urbana") return false;
-  if(m.preco > pmax) return false;
+  if(m.preco && m.preco > pmax) return false;
   if(filtro==="esportiva" && m.tipo!=="esportiva") return false;
   if(filtro==="naked" && m.tipo!=="naked") return false;
   if(busca && !(m.marca+" "+m.nome).toLowerCase().includes(busca)) return false;
   return true;
  });
- l.sort((a,b)=> ordem==="menor"?a.preco-b.preco : ordem==="maior"?b.preco-a.preco : ordem==="km"?((a.km??1e9)-(b.km??1e9)) : (anoNum(b)-anoNum(a))||(b.preco-a.preco));
+ l.sort((a,b)=> ordem==="menor"?(a.preco??1e9)-(b.preco??1e9) : ordem==="maior"?(b.preco??0)-(a.preco??0) : ordem==="km"?((a.km??1e9)-(b.km??1e9)) : (anoNum(b)-anoNum(a))||((b.preco??0)-(a.preco??0)));
  count.textContent = `${l.length} ${l.length===1?"moto disponível":"motos disponíveis"}`;
  document.getElementById("mcount").textContent = `${l.length} ${l.length===1?"moto":"motos"}`;
  const nomeF = document.querySelector(`.chip[data-f="${filtro}"]`)?.textContent || "Todas";
@@ -320,9 +325,10 @@ const render = () => {
   <div class="in">
    <span class="tag${m.km===0?" nova":""}">${m.km===0?"0 km":"Seminova"} · ${esc(m.marca)}</span>
    <h3>${esc(m.nome)}</h3>
-   <div class="specs"><span class="num">${esc(m.ano)}</span>${kmTxt(m)?`<span class="num">${esc(kmTxt(m))}</span>`:""}</div>
+   <div class="specs">${m.ano?`<span class="num">${esc(m.ano)}</span>`:""}${kmTxt(m)?`<span class="num">${esc(kmTxt(m))}</span>`:""}</div>
+   ${m.obs?`<span class="obs">${esc(m.obs)}</span>`:""}
    ${m.dest.length?`<ul class="cdest">${m.dest.slice(0,4).map(d=>`<li>${esc(d)}</li>`).join("")}${m.dest.length>4?`<li class="mais">+${m.dest.length-4}</li>`:""}</ul>`:""}
-   <div class="price num"><small>Valor à vista</small>${brl(m.preco)}</div>
+   <div class="price num"><small>${precoLbl(m)}</small>${precoTxt(m)}</div>
    <a class="wa" href="${wa(msgMoto(m))}" target="_blank" rel="noopener">Tenho interesse</a>
   </div></article>`).join("") : `<p class="empty">Nenhuma moto encontrada com esses filtros. Tente aumentar o valor máximo ou escolher outra categoria.</p>`;
 };
@@ -337,7 +343,8 @@ document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
 document.getElementById("q").addEventListener("input", e=>{ busca = e.target.value.trim().toLowerCase(); render(); });
 document.getElementById("ord").addEventListener("change", e=>{ ordem = e.target.value; render(); });
 const pr = document.getElementById("pmax"), pval = document.getElementById("pval");
-const topo = Math.ceil(Math.max(...motos.map(m=>m.preco))/5000)*5000, base = Math.floor(Math.min(...motos.map(m=>m.preco))/5000)*5000;
+const precos = motos.map(m=>m.preco).filter(Boolean);
+const topo = Math.ceil(Math.max(...precos)/5000)*5000, base = Math.floor(Math.min(...precos)/5000)*5000;
 pr.min = base; pr.max = topo; pr.value = topo; pval.textContent = brl(topo);
 pr.addEventListener("input", ()=>{ const v = +pr.value; pmax = v>=topo ? Infinity : v; pval.textContent = brl(v); render(); });
 
@@ -376,8 +383,9 @@ grid.addEventListener("click", e=>{
   <div class="in">
    <span class="tag${m.km===0?" nova":""}">${m.km===0?"0 km":"Seminova"} · ${esc(m.marca)}</span>
    <h3>${esc(m.nome)}</h3>
-   <div class="specs"><span class="num">Ano ${esc(m.ano)}</span>${kmTxt(m)?`<span class="num">${esc(kmTxt(m))}</span>`:""}</div>
-   <div class="price num"><small>Valor à vista</small>${brl(m.preco)}</div>
+   <div class="specs">${m.ano?`<span class="num">Ano ${esc(m.ano)}</span>`:""}${kmTxt(m)?`<span class="num">${esc(kmTxt(m))}</span>`:""}</div>
+   ${m.obs?`<span class="obs">${esc(m.obs)}</span>`:""}
+   <div class="price num"><small>${precoLbl(m)}</small>${precoTxt(m)}</div>
    ${m.dest.length?`<ul>${m.dest.map(d=>`<li>${esc(d)}</li>`).join("")}</ul>`:""}
    <p style="color:var(--mute);margin:0">Pegamos sua moto usada na troca. Financiamos em até 48x sem entrada. Cartão em até 21x.</p>
    <a class="wa" href="${wa(msgMoto(m))}" target="_blank" rel="noopener">Tenho interesse nesta moto</a>
