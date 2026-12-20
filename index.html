@@ -269,6 +269,7 @@ const motos = [
  {id:"cbr600f", fotos:["cbr-01","cbr-02","cbr-03","cbr-04","cbr-05","cbr-06","cbr-07","cbr-08","cbr-09","cbr-10","cbr-11","cbr-12"], marca:"Honda", nome:"CBR 600F", ano:"2013/2013", km:23500, preco:42990, tipo:"esportiva", img:"cbr600f", dest:["Segundo dono","Manual e chave cópia","Revisada","Amortecedor de direção Max Racing","Slider Procton","2 pneus Michelin Zero"]},
  {id:"fz25", fotos:["fz25-01","fz25-02","fz25-03","fz25-04","fz25-05","fz25-06","fz25-07","fz25-08","fz25-09","fz25-10","fz25-11","fz25-12","fz25-13","fz25-14","fz25-15","fz25-16"], marca:"Yamaha", nome:"Fazer FZ25", ano:"", km:0, preco:null, tipo:"naked", img:"fz25", dest:[]},
  {id:"r15", fotos:["r15-01","r15-02","r15-03","r15-04","r15-05","r15-06","r15-07","r15-08","r15-09","r15-10","r15-11","r15-12","r15-13","r15-14","r15-15","r15-16","r15-17","r15-18","r15-19","r15-20","r15-21"], marca:"Yamaha", nome:"R15", ano:"", km:0, preco:null, tipo:"esportiva", img:"r15", obs:"Moto para pedido", dest:[]},
+ {id:"zx4r", marca:"Kawasaki", nome:"Ninja ZX-4R", ano:"2025", km:6000, preco:null, tipo:"esportiva", img:"zx4r", dest:[]},
  {id:"r3", fotos:["r3-01","r3-02","r3-03","r3-04","r3-05","r3-06","r3-07","r3-08","r3-09","r3-10","r3-11","r3-12","r3-13","r3-14"], marca:"Yamaha", nome:"R3 ABS Connected", ano:"2025/2026", km:28800, preco:36990, tipo:"esportiva", img:"r3", dest:["Único dono","Manual e chave cópia","4 anos de garantia","Ponteira Akrapovic","Bolha esportiva","Corrente Regina Chain","Coroa e pinhão Supersprox","Protetor de radiador","2 pneus Michelin novos","Revisada"]},
  {id:"mt03", marca:"Yamaha", nome:"MT-03 ABS", ano:"2024/2025", km:1500, preco:33990, tipo:"naked", img:"mt03", dest:["Segundo dono","Manual e chave cópia"]},
  {id:"crosser-s", fotos:["crosser-01","crosser-02","crosser-03","crosser-04","crosser-05","crosser-06","crosser-07","crosser-08","crosser-09","crosser-10","crosser-11","crosser-12","crosser-13","crosser-14","crosser-15"], marca:"Yamaha", nome:"Crosser S ABS", ano:"2026", km:0, preco:26490, tipo:"urbana", img:"crosser-s", dest:["Freios ABS","3 anos de garantia"]},
@@ -331,9 +332,9 @@ const render = () => {
    <div class="price num"><small>${precoLbl(m)}</small>${precoTxt(m)}</div>
    <a class="wa" href="${wa(msgMoto(m))}" target="_blank" rel="noopener">Tenho interesse</a>
   </div></article>`).join("") : `<p class="empty">Nenhuma moto encontrada com esses filtros. Tente aumentar o valor máximo ou escolher outra categoria.</p>`;
+ grid.querySelectorAll(".ctrk").forEach(t=>{ const n=t.children.length, c=t.parentNode.querySelector(".nf"); loop(t, i=>{ if(c) c.textContent=`${i+1} / ${n}`; }); });
 };
 
-grid.addEventListener("scroll", e=>{ const t=e.target; if(!t.classList||!t.classList.contains("ctrk")) return; const i=Math.round(t.scrollLeft/Math.max(1,t.clientWidth)); const c=t.parentNode.querySelector(".nf"); if(c) c.textContent=`${i+1} / ${t.children.length}`; }, true);
 grid.addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && e.target.classList.contains("ph")){ e.preventDefault(); e.target.click(); } });
 document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
  filtro = b.dataset.f;
@@ -350,23 +351,37 @@ pr.addEventListener("input", ()=>{ const v = +pr.value; pmax = v>=topo ? Infinit
 
 const modal = document.getElementById("modal"), box = document.getElementById("box");
 const fotosDe = m => (m.fotos||[]).map(foto);
+const loop = (tr, onIdx) => {
+ const n = tr.children.length; if(n<2) return null;
+ const a = tr.children[n-1].cloneNode(true), b = tr.children[0].cloneNode(true);
+ [a,b].forEach(c=>c.setAttribute("aria-hidden","true")); tr.prepend(a); tr.append(b);
+ const w = () => Math.max(1,tr.clientWidth), pos = () => Math.round(tr.scrollLeft/w());
+ const salta = q => { tr.style.scrollSnapType="none"; tr.scrollLeft = q*w(); void tr.offsetWidth; tr.style.scrollSnapType=""; };
+ const real = () => ((pos()-1)%n+n)%n;
+ let t=0, ult=0;
+ const fim = () => { const q=pos(); if(q===0) salta(n); else if(q===n+1) salta(1); };
+ tr.addEventListener("scroll",()=>{ const i=real(); if(i!==ult){ ult=i; onIdx(i); } clearTimeout(t); t=setTimeout(fim,150); }, {passive:true});
+ if("onscrollend" in window) tr.addEventListener("scrollend",()=>{ clearTimeout(t); fim(); });
+ salta(1);
+ const lp = { n, real:()=>ult, ir:i=>tr.scrollTo({left:(i+1)*w(),behavior:"smooth"}), passo:d=>tr.scrollTo({left:(pos()+d)*w(),behavior:"smooth"}), set:i=>{ ult=i; salta(i+1); onIdx(i); }, fix:()=>salta(ult+1) };
+ tr._lp = lp; return lp;
+};
+addEventListener("resize",()=>document.querySelectorAll(".ctrk,.track").forEach(t=>t._lp&&t._lp.fix()));
 const galeria = m => { const f = fotosDe(m), nome = esc(m.marca+" "+m.nome);
  return `<div class="gal"><div class="track">${f.length?"":`<div class="sl">${semFoto(m)}</div>`}${f.map((u,i)=>`<div class="sl"><img src="${u}" alt="${nome}, foto ${i+1}" ${i?'loading="lazy"':''}></div>`).join("")}</div>
  ${f.length>1?`<span class="gcount" aria-live="polite">1 / ${f.length}</span><button class="gnav p" aria-label="Foto anterior">‹</button><button class="gnav n" aria-label="Próxima foto">›</button>
  <div class="thumbs">${f.map((u,i)=>`<button class="th" data-i="${i}" aria-label="Ver foto ${i+1}" aria-current="${i===0}"><img src="${u}" alt="" loading="lazy"></button>`).join("")}</div>`:""}</div>`; };
-const ligaGaleria = () => {
- const tr = box.querySelector(".track"); if(!tr) return;
- const n = tr.children.length; if(n<2) return;
- const vai = i => tr.scrollTo({left: Math.max(0,Math.min(n-1,i))*tr.clientWidth, behavior:"smooth"});
- const atual = () => Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth));
- box.querySelector(".gnav.p").addEventListener("click",()=>vai(atual()-1));
- box.querySelector(".gnav.n").addEventListener("click",()=>vai(atual()+1));
- box.querySelectorAll(".th").forEach(t=>t.addEventListener("click",()=>vai(+t.dataset.i)));
- let raf=0; tr.addEventListener("scroll",()=>{ cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>{ const i=atual();
-  box.querySelector(".gcount").textContent = `${i+1} / ${n}`;
+const ligaGaleria = (ini=0) => {
+ const tr = box.querySelector(".track"); if(!tr || tr.children.length<2) return;
+ const n = tr.children.length;
+ const marca = i => { box.querySelector(".gcount").textContent = `${i+1} / ${n}`;
   box.querySelectorAll(".th").forEach((t,k)=>t.setAttribute("aria-current", String(k===i)));
-  const at = box.querySelector(`.th[data-i="${i}"]`); if(at) at.scrollIntoView({block:"nearest",inline:"nearest"}); }); });
- box.onkeydown = e => { if(e.key==="ArrowLeft") vai(atual()-1); if(e.key==="ArrowRight") vai(atual()+1); };
+  const at = box.querySelector(`.th[data-i="${i}"]`); if(at) at.scrollIntoView({block:"nearest",inline:"nearest"}); };
+ const lp = loop(tr, marca); if(ini) lp.set(ini);
+ box.querySelector(".gnav.p").addEventListener("click",()=>lp.passo(-1));
+ box.querySelector(".gnav.n").addEventListener("click",()=>lp.passo(1));
+ box.querySelectorAll(".th").forEach(t=>t.addEventListener("click",()=>lp.ir(+t.dataset.i)));
+ box.onkeydown = e => { if(e.key==="ArrowLeft") lp.passo(-1); if(e.key==="ArrowRight") lp.passo(1); };
 };
 let comHist = false;
 const fechaJa = () => { modal.classList.remove("on"); document.body.style.overflow=""; };
@@ -374,9 +389,9 @@ const fecha = () => { if(!modal.classList.contains("on")) return; if(comHist){ c
 addEventListener("popstate", ()=>{ if(modal.classList.contains("on")){ comHist=false; fechaJa(); } });
 grid.addEventListener("click", e=>{
  const nv = e.target.closest(".cnav");
- if(nv){ const t = nv.parentNode.querySelector(".ctrk"); t.scrollBy({left:(nv.classList.contains("n")?1:-1)*t.clientWidth, behavior:"smooth"}); return; }
+ if(nv){ const t = nv.parentNode.querySelector(".ctrk"); if(t._lp) t._lp.passo(nv.classList.contains("n")?1:-1); return; }
  const b = e.target.closest(".ph"); if(!b) return;
- const ct = b.querySelector(".ctrk"); const ini = ct ? Math.round(ct.scrollLeft/Math.max(1,ct.clientWidth)) : 0;
+ const ct = b.querySelector(".ctrk"); const ini = ct && ct._lp ? ct._lp.real() : 0;
  const m = motos.find(x=>x.id===b.dataset.id); if(!m) return;
  box.innerHTML = `<button class="voltar" aria-label="Voltar para o estoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar para o estoque</button><button class="x" aria-label="Fechar">×</button>
   ${galeria(m)}
@@ -389,7 +404,7 @@ grid.addEventListener("click", e=>{
    <p style="color:var(--mute);margin:0">Pegamos sua moto usada na troca. Financiamos em até 48x sem entrada. Cartão em até 21x.</p>
    <a class="wa" href="${wa(msgMoto(m))}" target="_blank" rel="noopener">Tenho interesse nesta moto</a>
   </div>`;
- modal.classList.add("on"); document.body.style.overflow="hidden"; ligaGaleria(); if(ini){ const tr=box.querySelector(".track"); if(tr){ tr.style.scrollBehavior="auto"; tr.scrollLeft = ini*tr.clientWidth; tr.dispatchEvent(new Event("scroll")); tr.style.scrollBehavior=""; } }
+ modal.classList.add("on"); document.body.style.overflow="hidden"; ligaGaleria(ini);
  try{ history.pushState({rivoMoto:m.id}, ""); comHist = true; }catch(e){ comHist = false; }
  box.scrollTop = 0;
  (getComputedStyle(box.querySelector(".x")).display!=="none" ? box.querySelector(".x") : box.querySelector(".voltar")).focus();
