@@ -149,6 +149,8 @@ main{padding:24px 0 56px}
 .count{color:var(--mute);font-size:15px;margin:0 0 16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:20px}
 .card{background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;transition:transform .18s,border-color .18s}
+.card{cursor:pointer}
+.card .wa{cursor:pointer}
 .card:hover{transform:translateY(-3px);border-color:#3a3a3e}
 .card .ph{display:block;aspect-ratio:4/3;overflow:hidden;background:#111;cursor:zoom-in;border:0;padding:0;width:100%}
 .card .ph{position:relative}
@@ -400,7 +402,8 @@ addEventListener("popstate", ()=>{ if(modal.classList.contains("on")){ comHist=f
 grid.addEventListener("click", e=>{
  const nv = e.target.closest(".cnav");
  if(nv){ const t = nv.parentNode.querySelector(".ctrk"); if(t._lp) t._lp.passo(nv.classList.contains("n")?1:-1); return; }
- const b = e.target.closest(".ph"); if(!b) return;
+ if(e.target.closest("a,button:not(.cnav)")) return;
+ const cd = e.target.closest(".card"); const b = cd && cd.querySelector(".ph"); if(!b) return;
  const ct = b.querySelector(".ctrk"); const ini = ct && ct._lp ? ct._lp.real() : 0;
  const m = motos.find(x=>x.id===b.dataset.id); if(!m) return;
  box.innerHTML = `<button class="voltar" aria-label="Voltar para o estoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar para o estoque</button><button class="x" aria-label="Fechar">×</button>
